@@ -1,6 +1,6 @@
-# domain-values
+# @teurons/value-presentation
 
-Show each value in your domain the same way everywhere. Zero dependencies. The core has no framework: it gives text and parts that any UI can draw. `domain-values/react` is a thin React adapter (React is an optional peer; no hooks, no context, so it works in server components).
+Show each value in your domain the same way everywhere. Zero dependencies. The core has no framework: it gives text and parts that any UI can draw. `@teurons/value-presentation/react` is a thin React adapter (React is an optional peer; no hooks, no context, so it works in server components).
 
 ## Install
 
@@ -9,8 +9,8 @@ Not published yet. `pnpm pack` makes the package file; install that file in your
 ## The file
 
 ```tsx
-import { defineValues } from "domain-values"
-import { toReact } from "domain-values/react"
+import { defineValues } from "@teurons/value-presentation"
+import { toReact } from "@teurons/value-presentation/react"
 
 export const values = defineValues({
   phone: {
