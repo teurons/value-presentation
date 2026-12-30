@@ -1,10 +1,20 @@
-# @teurons/value-presentation
+# Value Presentation
 
-Show each value in your domain the same way everywhere. Zero dependencies. The core has no framework: it gives text and parts that any UI can draw. `@teurons/value-presentation/react` is a thin React adapter (React is an optional peer; no hooks, no context, so it works in server components).
+![One price in code, and its three presentations: store $1,299, short $1.3K and invoice 1,299.00 USD](https://raw.githubusercontent.com/teurons/value-presentation/main/.github/card.png)
+
+Show every value the right way, everywhere. Declare once, in one file, how your app shows a price, a date or a name. Then every screen shows it the same way.
+
+- Zero dependencies.
+- The core has no framework: it gives text and parts that any UI can draw.
+- `@teurons/value-presentation/react` is a thin React adapter. No hooks and no context, so it works in server components.
+
+[Website](https://domain-ui.dev/value-presentation) · [Docs](https://domain-ui.dev/docs/value-presentation)
 
 ## Install
 
-`npm install @teurons/value-presentation`. Docs: https://domain-ui.dev/docs/value-presentation
+```bash
+npm install @teurons/value-presentation
+```
 
 ## The file
 
@@ -73,3 +83,7 @@ Without `cn`, classes are joined with a space.
 - `{}` in a line is plain text. Only own entries are read, so a key named `toString` is fine.
 
 Wrong displays, missing keys, and a `format` or `classes` entry for a key that `show` does not have are type errors.
+
+## License
+
+[MIT](LICENSE)
