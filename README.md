@@ -4,7 +4,7 @@ Show each value in your domain the same way everywhere. Zero dependencies. The c
 
 ## Install
 
-Not published yet. `pnpm pack` makes the package file; install that file in your app.
+`npm install @teurons/value-presentation`. Docs: https://domain-ui.dev/docs/value-presentation
 
 ## The file
 
