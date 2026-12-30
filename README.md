@@ -4,7 +4,7 @@ Show each value in your domain the same way everywhere. Zero dependencies. React
 
 ## Install
 
-Local and private for now: `"domain-values": "file:../domain-values"`.
+Not published yet. `pnpm pack` makes the package file; install that file in your app.
 
 ## The file
 
@@ -39,6 +39,8 @@ The type of a key comes from its `format` function, else `string | number`. A ke
 <values.phone value={p} display="full" className="text-lg" />
 values.phone.text(p, "full") // plain text: a title, a file, an email
 ```
+
+A format can return text or an icon: `arrow: (n: number) => (n < 0 ? <Down /> : <Up />)`. Plain text leaves the icon out, so give it a key of its own.
 
 Each key is a `<span data-key>`; the whole is a `<span data-value data-display>`. Other span props pass through.
 

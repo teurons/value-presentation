@@ -60,6 +60,16 @@ describe("text", () => {
   })
 })
 
+describe("icons", () => {
+  const v = defineValues({
+    change: { full: { show: "{arrow} {amount}", format: { arrow: (n: number) => <svg aria-hidden="true" data-up={n >= 0} />, amount: (n: number) => `₹${n}` } } },
+  })
+  it("a format may return an icon, and plain text leaves it out", () => {
+    expect(renderToString(<v.change value={{ arrow: 5, amount: 5 }} display="full" />)).toContain('<span data-key="arrow"><svg aria-hidden="true" data-up="true"></svg></span> <span data-key="amount">₹5</span>')
+    expect(v.change.text({ arrow: 5, amount: 5 }, "full")).toBe("₹5")
+  })
+})
+
 describe("speed and parity", () => {
   it("renders 1,000 rows", () => {
     const t = performance.now()
