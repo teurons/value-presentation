@@ -1,5 +1,7 @@
 # Value Presentation
 
+[![npm](https://img.shields.io/npm/v/@teurons/value-presentation)](https://www.npmjs.com/package/@teurons/value-presentation) [![CI](https://github.com/teurons/value-presentation/actions/workflows/ci.yml/badge.svg)](https://github.com/teurons/value-presentation/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/teurons/value-presentation/blob/main/LICENSE)
+
 ![One price in code, and its three presentations: store $1,299, short $1.3K and invoice 1,299.00 USD](https://raw.githubusercontent.com/teurons/value-presentation/main/.github/card.png)
 
 Show every value the right way, everywhere. Declare once, in one file, how your app shows a price, a date or a name. Then every screen shows it the same way.
@@ -86,4 +88,4 @@ Wrong displays, missing keys, and a `format` or `classes` entry for a key that `
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/teurons/value-presentation/blob/main/LICENSE)
