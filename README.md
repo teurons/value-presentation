@@ -35,6 +35,7 @@ export const V = toReact(values) // once, for React
 
 A display is a line, or `{ show, format, classes }`. `format` and `classes` are keyed by the keys in `show`; `classes` also has `all`. A class is a text, or a function of the value.
 The type of a key comes from its `format` function, else `string | number`. A key may be null or undefined, but it can't be left out.
+A format gets its own key first and the whole value second: `amount: (n: number, v) => money(n, v.currency)`. It runs only when its own key is there; another key in `v` can still be null.
 
 ## Use
 

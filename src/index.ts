@@ -3,7 +3,7 @@ type Slots<S extends string> = S extends `${string}{${infer T}}${infer Rest}` ? 
 type Show<X> = X extends { show: infer S extends string } ? S : X extends string ? X : never
 type Keys<X> = Slots<Show<X>>
 type Format<X> = X extends { format: infer F } ? F : {}
-type Fields<X> = { [K in Keys<X>]: K extends keyof Format<X> ? (Format<X>[K] extends (raw: infer P) => unknown ? P : Raw) | null | undefined : Raw | null | undefined }
+type Fields<X> = { [K in Keys<X>]: K extends keyof Format<X> ? (Format<X>[K] extends (raw: infer P, value: any) => unknown ? P : Raw) | null | undefined : Raw | null | undefined }
 type Merge<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? { [K in keyof I]: I[K] } : never
 type Value<Disp> = Merge<{ [N in keyof Disp]: Fields<Disp[N]> }[keyof Disp]>
 type Only<T, K> = { [P in keyof T]: P extends K ? T[P] : { error: "this key is not in show" } }
@@ -18,14 +18,15 @@ type Checked<D> = {
 }
 type Def = {
   show: string
-  format?: Record<string, (raw: never) => unknown>
+  // The second argument is the whole value: an amount can look at its currency.
+  format?: Record<string, (raw: never, value: any) => unknown>
   classes?: Record<string, string | ((value: any) => string)>
 }
 type Options = { empty?: string; cn?: (...classes: (string | undefined)[]) => string }
 type Row = Record<string, Raw | null | undefined>
 export type Parts = { className: string | undefined; parts: (string | { key: string; content: unknown; className: string | undefined })[] }
 type Slot = { key: string } | string
-type Plan = { slots: Slot[]; format: Record<string, (raw: Raw) => unknown>; classes: Record<string, string | ((value: Row) => string)> }
+type Plan = { slots: Slot[]; format: Record<string, (raw: Raw, value: Row) => unknown>; classes: Record<string, string | ((value: Row) => string)> }
 
 const own = <T,>(map: Record<string, T> | undefined, key: string): T | undefined => (map && Object.hasOwn(map, key) ? map[key] : undefined)
 const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(" ")
@@ -53,7 +54,7 @@ export function defineValues<const D extends Record<string, Record<string, strin
   const show = (p: Plan, key: string, row: Row): unknown => {
     const raw = own(row, key)
     const format = own(p.format, key)
-    return raw == null ? empty : format ? format(raw) : raw
+    return raw == null ? empty : format ? format(raw, row) : raw
   }
   // An icon has no text, so plain text leaves it out.
   const plain = (node: unknown) => (typeof node === "string" || typeof node === "number" ? String(node) : "")

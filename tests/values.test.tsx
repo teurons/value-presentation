@@ -153,3 +153,15 @@ describe("own entries", () => {
     expect(v.n.text({ toString: "a", a: "b" }, "s")).toBe("a {} b")
   })
 })
+
+it("gives a format the whole value as its second argument", () => {
+  const v = defineValues({
+    money: { full: { show: "{amount} {currency}", format: { amount: (n: number, all) => n.toFixed(all.currency === "JPY" ? 0 : 2) } } },
+  })
+  expect(v.money.text({ amount: 5, currency: "JPY" }, "full")).toBe("5 JPY")
+  expect(v.money.text({ amount: 5, currency: "EUR" }, "full")).toBe("5.00 EUR")
+  expect(v.money.text({ amount: null, currency: "EUR" }, "full")).toBe("— EUR")
+  // @ts-expect-error amount is a number
+  const wrong = () => v.money.text({ amount: "5", currency: "EUR" }, "full")
+  expect(wrong).toBeTypeOf("function")
+})
