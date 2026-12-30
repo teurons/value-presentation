@@ -165,3 +165,12 @@ it("gives a format the whole value as its second argument", () => {
   const wrong = () => v.money.text({ amount: "5", currency: "EUR" }, "full")
   expect(wrong).toBeTypeOf("function")
 })
+
+it("reads a line of many open braces fast", () => {
+  const v = defineValues({ a: { s: "{|".repeat(50_000) + " {x}" } })
+  const row = { x: "end" }
+  const started = performance.now()
+  const text = v.a.text(row, "s")
+  expect(performance.now() - started).toBeLessThan(500)
+  expect(text.endsWith("end")).toBe(true)
+})

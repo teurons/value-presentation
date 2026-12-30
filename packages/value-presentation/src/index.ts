@@ -41,7 +41,7 @@ export function defineValues<const D extends Record<string, Record<string, strin
       const d = own((defs as Record<string, Record<string, string | Def>>)[name], display)
       if (d === undefined) throw new Error(`@teurons/value-presentation: no display "${display}" for "${name}"`)
       const def = typeof d === "string" ? { show: d } : d
-      const slots = def.show.split(/\{([^}]+)\}/).map((s, i): Slot => (i % 2 ? { key: s } : s)).filter((s) => s !== "")
+      const slots = def.show.split(/\{([^{}]+)\}/).map((s, i): Slot => (i % 2 ? { key: s } : s)).filter((s) => s !== "")
       p = { slots, format: (def.format ?? {}) as Plan["format"], classes: (def.classes ?? {}) as Plan["classes"] }
       plans.set(id, p)
     }
