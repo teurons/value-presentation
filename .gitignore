@@ -1,2 +1,4 @@
 node_modules
 dist
+# copied from the root when the package is packed
+packages/value-presentation/README.md

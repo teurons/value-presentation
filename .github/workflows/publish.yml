@@ -1,10 +1,17 @@
-# Publishes this package to npm with npm trusted publishing (OIDC): no npm token anywhere.
-# The only workflow in this repository. It starts by hand only, for each release: gh workflow run publish.yml
+# Publishes one package of this repository to npm with npm trusted publishing (OIDC): no npm token anywhere.
+# The only workflow in this repository. It starts by hand only, for each release: gh workflow run publish.yml -f package=value-presentation
 # The first release, 0.1.0, went out from the laptop: npm needs the package to exist before it can trust a workflow.
 name: Publish to npm
 
 on:
   workflow_dispatch:
+    inputs:
+      package:
+        description: The folder under packages/ to publish
+        type: choice
+        required: true
+        options:
+          - value-presentation
 
 permissions:
   contents: read
@@ -36,5 +43,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Pack (type check, tests and build run first)
-        run: pnpm pack --pack-destination "$RUNNER_TEMP/pack"
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: cd "packages/$PACKAGE" && pnpm pack --pack-destination "$RUNNER_TEMP/pack"
       - run: npm publish "$RUNNER_TEMP"/pack/*.tgz --access public --tag latest --registry https://registry.npmjs.org/

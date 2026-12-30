@@ -183,7 +183,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  packages/value-presentation:
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
