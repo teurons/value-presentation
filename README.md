@@ -1,6 +1,6 @@
 # domain-values
 
-Show each value in your domain the same way everywhere. Zero dependencies. React is the only peer. No hooks and no context, so it works in server components.
+Show each value in your domain the same way everywhere. Zero dependencies. The core has no framework: it gives text and parts that any UI can draw. `domain-values/react` is a thin React adapter (React is an optional peer; no hooks, no context, so it works in server components).
 
 ## Install
 
@@ -10,6 +10,7 @@ Not published yet. `pnpm pack` makes the package file; install that file in your
 
 ```tsx
 import { defineValues } from "domain-values"
+import { toReact } from "domain-values/react"
 
 export const values = defineValues({
   phone: {
@@ -28,6 +29,8 @@ export const values = defineValues({
     },
   },
 })
+
+export const V = toReact(values) // once, for React
 ```
 
 A display is a line, or `{ show, format, classes }`. `format` and `classes` are keyed by the keys in `show`; `classes` also has `all`. A class is a text, or a function of the value.
@@ -36,11 +39,14 @@ The type of a key comes from its `format` function, else `string | number`. A ke
 ## Use
 
 ```tsx
-<values.phone value={p} display="full" className="text-lg" />
+<V.phone value={p} display="full" className="text-lg" />
 values.phone.text(p, "full") // plain text: a title, a file, an email
+values.phone.parts(p, "full") // { className, parts: (string | { key, content, className })[] }
 ```
 
 A format can return text or an icon: `arrow: (n: number) => (n < 0 ? <Down /> : <Up />)`. Plain text leaves the icon out, so give it a key of its own.
+
+Another framework needs about 15 lines: call `parts` and draw each part (see `tests/vue-adapter.ts`).
 
 Each key is a `<span data-key>`; the whole is a `<span data-value data-display>`. Other span props pass through.
 

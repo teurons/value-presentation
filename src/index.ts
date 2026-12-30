@@ -1,11 +1,9 @@
-import type { ComponentProps, ReactElement, ReactNode } from "react"
-
 type Raw = string | number
 type Slots<S extends string> = S extends `${string}{${infer T}}${infer Rest}` ? T | Slots<Rest> : never
 type Show<X> = X extends { show: infer S extends string } ? S : X extends string ? X : never
 type Keys<X> = Slots<Show<X>>
 type Format<X> = X extends { format: infer F } ? F : {}
-type Fields<X> = { [K in Keys<X>]: K extends keyof Format<X> ? (Format<X>[K] extends (raw: infer P) => ReactNode ? P : Raw) | null | undefined : Raw | null | undefined }
+type Fields<X> = { [K in Keys<X>]: K extends keyof Format<X> ? (Format<X>[K] extends (raw: infer P) => unknown ? P : Raw) | null | undefined : Raw | null | undefined }
 type Merge<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? { [K in keyof I]: I[K] } : never
 type Value<Disp> = Merge<{ [N in keyof Disp]: Fields<Disp[N]> }[keyof Disp]>
 type Only<T, K> = { [P in keyof T]: P extends K ? T[P] : { error: "this key is not in show" } }
@@ -18,14 +16,14 @@ type Checked<D> = {
 }
 type Def = {
   show: string
-  format?: Record<string, (raw: never) => ReactNode>
+  format?: Record<string, (raw: never) => unknown>
   classes?: Record<string, string | ((value: any) => string)>
 }
 type Options = { empty?: string; cn?: (...classes: (string | undefined)[]) => string }
-type Props<Disp> = { value: Value<Disp> | null | undefined; display: keyof Disp & string } & Omit<ComponentProps<"span">, "children">
 type Row = Record<string, Raw | null | undefined>
+export type Parts = { className: string | undefined; parts: (string | { key: string; content: unknown; className: string | undefined })[] }
 type Slot = { key: string } | string
-type Plan = { slots: Slot[]; format: Record<string, (raw: Raw) => ReactNode>; classes: Record<string, string | ((value: Row) => string)> }
+type Plan = { slots: Slot[]; format: Record<string, (raw: Raw) => unknown>; classes: Record<string, string | ((value: Row) => string)> }
 
 const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(" ")
 
@@ -39,7 +37,7 @@ export function defineValues<const D extends Record<string, Record<string, strin
       const d = (defs as Record<string, Record<string, string | Def>>)[name]?.[display]
       if (d === undefined) throw new Error(`domain-values: no display "${display}" for "${name}"`)
       const def = typeof d === "string" ? { show: d } : d
-      const slots = def.show.split(/\{([^}]+)\}/).map((s, i): Slot => (i % 2 ? { key: s } : s))
+      const slots = def.show.split(/\{([^}]+)\}/).map((s, i): Slot => (i % 2 ? { key: s } : s)).filter((s) => s !== "")
       p = { slots, format: (def.format ?? {}) as Plan["format"], classes: (def.classes ?? {}) as Plan["classes"] }
       plans.set(id, p)
     }
@@ -49,24 +47,27 @@ export function defineValues<const D extends Record<string, Record<string, strin
     const c = p.classes[key]
     return typeof c === "function" ? (row ? c(row) : undefined) : c
   }
-  const show = (p: Plan, key: string, row: Row): ReactNode => {
+  const show = (p: Plan, key: string, row: Row): unknown => {
     const raw = row[key]
     return raw == null ? empty : p.format[key] ? p.format[key](raw) : raw
   }
   // An icon has no text, so plain text leaves it out.
-  const plain = (node: ReactNode) => (typeof node === "string" || typeof node === "number" ? String(node) : "")
+  const plain = (node: unknown) => (typeof node === "string" || typeof node === "number" ? String(node) : "")
   const out = {} as Record<string, unknown>
   for (const name of Object.keys(defs)) {
-    const component = ({ value, display, className, ...props }: { value: Row | null | undefined; display: string; className?: string } & ComponentProps<"span">) => {
-      const p = plan(name, display)
-      const children: ReactNode = value == null ? empty : p.slots.map((s, i) => (typeof s === "string" ? s : <span key={i} data-key={s.key} className={cn(klass(p, s.key, value)) || undefined}>{show(p, s.key, value)}</span>))
-      return <span {...props} data-value={name} data-display={display} className={cn(klass(p, "all", value), className) || undefined}>{children}</span>
+    out[name] = {
+      text: (value: Row | null | undefined, display: string) => {
+        const p = plan(name, display)
+        return value == null ? empty : p.slots.map((s) => (typeof s === "string" ? s : plain(show(p, s.key, value)))).join("").trim()
+      },
+      parts: (value: Row | null | undefined, display: string, className?: string): Parts => {
+        const p = plan(name, display)
+        return {
+          className: cn(klass(p, "all", value), className) || undefined,
+          parts: value == null ? [empty] : p.slots.map((s) => (typeof s === "string" ? s : { key: s.key, content: show(p, s.key, value), className: cn(klass(p, s.key, value)) || undefined })),
+        }
+      },
     }
-    component.text = (value: Row | null | undefined, display: string) => {
-      const p = plan(name, display)
-      return value == null ? empty : p.slots.map((s) => (typeof s === "string" ? s : plain(show(p, s.key, value)))).join("").trim()
-    }
-    out[name] = component
   }
-  return out as { [V in keyof D]: ((props: Props<D[V]>) => ReactElement) & { text: (value: Value<D[V]> | null | undefined, display: keyof D[V] & string) => string } }
+  return out as { [V in keyof D]: { text: (value: Value<D[V]> | null | undefined, display: keyof D[V] & string) => string; parts: (value: Value<D[V]> | null | undefined, display: keyof D[V] & string, className?: string) => Parts } }
 }
