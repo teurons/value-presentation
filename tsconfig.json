@@ -7,7 +7,7 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": []
+    "types": ["vitest/globals"]
   },
   "include": ["src", "tests"]
 }

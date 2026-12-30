@@ -1,0 +1,97 @@
+import { renderToString } from "react-dom/server"
+import { createRoot } from "react-dom/client"
+import { act } from "react"
+import { describe, expect, it } from "vitest"
+import { defineValues } from "../src/index"
+
+const values = defineValues({
+  phone: {
+    full: {
+      show: "{countryCode} {number}",
+      format: { number: (n: string) => `${n.slice(0, 5)} ${n.slice(5)}` },
+      classes: { all: "font-mono", countryCode: "text-gray-500" },
+    },
+    short: "{number}",
+  },
+  change: {
+    full: {
+      show: "{amount} ({percent})",
+      format: { amount: (n: number) => (n < 0 ? `-₹${-n}` : `+₹${n}`), percent: (n: number) => `${n}%` },
+      classes: { all: (v: { amount: number }) => (v.amount < 0 ? "red" : "green") },
+    },
+  },
+})
+const phone = { countryCode: "+91", number: "9876543210" }
+
+describe("render", () => {
+  it("shows a full display with classes and keys", () => {
+    expect(renderToString(<values.phone value={phone} display="full" />)).toBe(
+      '<span data-value="phone" data-display="full" class="font-mono"><span data-key="countryCode" class="text-gray-500">+91</span> <span data-key="number">98765 43210</span></span>',
+    )
+  })
+  it("shows a short line and merges className", () => {
+    const html = renderToString(<values.phone value={phone} display="short" className="text-lg" id="p" />)
+    expect(html).toContain('class="text-lg"')
+    expect(html).toContain('id="p"')
+    expect(html).toContain("9876543210")
+  })
+  it("classes are a function of the value", () => {
+    expect(renderToString(<values.change value={{ amount: -5, percent: 2 }} display="full" />)).toContain('class="red"')
+    expect(renderToString(<values.change value={{ amount: 5, percent: 2 }} display="full" />)).toContain('class="green"')
+  })
+  it("empty mark for a missing value and a missing key", () => {
+    expect(renderToString(<values.phone value={null} display="short" />)).toContain(">—<")
+    const html = renderToString(<values.phone value={{ number: "1" } as never} display="full" />)
+    expect(html).toContain('data-key="countryCode" class="text-gray-500">—<')
+  })
+  it("options: empty and cn", () => {
+    const v = defineValues({ a: { s: { show: "{x}", classes: { all: "a", x: "b" } } } }, { empty: "n/a", cn: (...c) => c.filter(Boolean).join("+") })
+    expect(renderToString(<v.a value={null} display="s" className="c" />)).toContain('class="a+c">n/a<')
+    expect(renderToString(<v.a value={{ x: 1 }} display="s" className="c" />)).toContain('data-key="x" class="b">1<')
+  })
+})
+
+describe("text", () => {
+  it("gives plain text", () => {
+    expect(values.phone.text(phone, "full")).toBe("+91 98765 43210")
+    expect(values.change.text({ amount: -5, percent: 2 }, "full")).toBe("-₹5 (2%)")
+    expect(values.phone.text(null, "short")).toBe("—")
+    expect(values.phone.text({ number: undefined } as never, "short")).toBe("—")
+  })
+})
+
+describe("speed and parity", () => {
+  it("renders 1,000 rows", () => {
+    const t = performance.now()
+    const html = renderToString(<>{Array.from({ length: 1000 }, (_, i) => <values.phone key={i} value={{ countryCode: "+91", number: String(9000000000 + i) }} display="full" />)}</>)
+    const ms = performance.now() - t
+    console.log(`1,000 rows: ${ms.toFixed(1)} ms`)
+    expect(html.split('data-value="phone"').length - 1).toBe(1000)
+    expect(ms).toBeLessThan(1000)
+  })
+  it("server render equals browser render", () => {
+    const el = <values.change value={{ amount: -5, percent: 2 }} display="full" />
+    const server = renderToString(el)
+    const box = document.createElement("div")
+    act(() => createRoot(box).render(el))
+    expect(box.innerHTML).toBe(server)
+  })
+})
+
+describe("types", () => {
+  it("rejects wrong use at compile time", () => {
+    const bad = () => [
+      // @ts-expect-error no such display
+      <values.phone value={phone} display="big" />,
+      // @ts-expect-error key missing
+      <values.phone value={{ number: "1" }} display="full" />,
+      // @ts-expect-error format says number
+      <values.change value={{ amount: "x", percent: 1 }} display="full" />,
+      // @ts-expect-error a class for a key that is not shown
+      defineValues({ a: { s: { show: "{x}", classes: { y: "c" } } } }),
+      // @ts-expect-error a format for a key that is not shown
+      defineValues({ a: { s: { show: "{x}", format: { y: (n: string) => n } } } }),
+    ]
+    expect(bad).toBeTypeOf("function")
+  })
+})
