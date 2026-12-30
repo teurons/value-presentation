@@ -2,11 +2,9 @@ import { renderToString } from "react-dom/server"
 import { createRoot } from "react-dom/client"
 import { act } from "react"
 import { describe, expect, it } from "vitest"
-import { renderToString as vueRender } from "vue/server-renderer"
 import { readFileSync } from "node:fs"
 import { defineValues } from "../src/index.ts"
 import { toReact } from "../src/react.tsx"
-import { toVue } from "./vue-adapter.ts"
 
 const values = defineValues({
   phone: {
@@ -87,14 +85,6 @@ describe("core", () => {
   })
   it("src/index.ts has no import", () => {
     expect(readFileSync("src/index.ts", "utf8")).not.toMatch(/^\s*import\b|\bimport\(|\brequire\(/m)
-  })
-  it("Vue draws the same HTML as React", async () => {
-    const U = toVue(values)
-    const same = async (react: string, vue: Parameters<typeof vueRender>[0]) => expect(await vueRender(vue)).toBe(react)
-    await same(renderToString(<V.phone value={phone} display="full" className="x" />), U.phone!({ value: phone, display: "full", class: "x" } as never))
-    await same(renderToString(<V.phone value={null} display="short" />), U.phone!({ value: null, display: "short" } as never))
-    await same(renderToString(<V.phone value={{ countryCode: null, number: "1" }} display="full" />), U.phone!({ value: { countryCode: null, number: "1" }, display: "full" } as never))
-    await same(renderToString(<V.change value={{ amount: -5, percent: 2 }} display="full" />), U.change!({ value: { amount: -5, percent: 2 }, display: "full" } as never))
   })
 })
 

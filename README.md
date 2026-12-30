@@ -46,7 +46,7 @@ values.phone.parts(p, "full") // { className, parts: (string | { key, content, c
 
 A format can return text or an icon: `arrow: (n: number) => (n < 0 ? <Down /> : <Up />)`. Plain text leaves the icon out, so give it a key of its own.
 
-Another framework needs about 15 lines: call `parts` and draw each part (see `tests/vue-adapter.ts`).
+Another framework needs about 15 lines: call `parts` and draw each part.
 
 Each key is a `<span data-key>`; the whole is a `<span data-value data-display>`. Other span props pass through.
 
