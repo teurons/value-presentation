@@ -17,7 +17,7 @@ const values = defineValues({
     full: {
       show: "{amount} ({percent})",
       format: { amount: (n: number) => (n < 0 ? `-₹${-n}` : `+₹${n}`), percent: (n: number) => `${n}%` },
-      classes: { all: (v: { amount: number }) => (v.amount < 0 ? "red" : "green") },
+      classes: { all: (v) => (v.amount < 0 ? "red" : "green") },
     },
   },
 })
@@ -41,7 +41,7 @@ describe("render", () => {
   })
   it("empty mark for a missing value and a missing key", () => {
     expect(renderToString(<values.phone value={null} display="short" />)).toContain(">—<")
-    const html = renderToString(<values.phone value={{ number: "1" } as never} display="full" />)
+    const html = renderToString(<values.phone value={{ countryCode: null, number: "1" }} display="full" />)
     expect(html).toContain('data-key="countryCode" class="text-gray-500">—<')
   })
   it("options: empty and cn", () => {
@@ -56,7 +56,7 @@ describe("text", () => {
     expect(values.phone.text(phone, "full")).toBe("+91 98765 43210")
     expect(values.change.text({ amount: -5, percent: 2 }, "full")).toBe("-₹5 (2%)")
     expect(values.phone.text(null, "short")).toBe("—")
-    expect(values.phone.text({ number: undefined } as never, "short")).toBe("—")
+    expect(values.phone.text({ countryCode: null, number: undefined }, "short")).toBe("—")
   })
 })
 
@@ -91,6 +91,8 @@ describe("types", () => {
       defineValues({ a: { s: { show: "{x}", classes: { y: "c" } } } }),
       // @ts-expect-error a format for a key that is not shown
       defineValues({ a: { s: { show: "{x}", format: { y: (n: string) => n } } } }),
+      // a typed class function is fine too
+      defineValues({ a: { s: { show: "{x}", classes: { all: (v: { x: number }) => (v.x < 0 ? "r" : "g") } } } }),
     ]
     expect(bad).toBeTypeOf("function")
   })

@@ -24,14 +24,14 @@ export const values = defineValues({
     full: {
       show: "{amount} ({percent})",
       format: { amount: signedRupees, percent },
-      classes: { all: (v: { amount: number }) => (v.amount < 0 ? "text-red-600" : "text-green-600") },
+      classes: { all: (v) => (v.amount < 0 ? "text-red-600" : "text-green-600") },
     },
   },
 })
 ```
 
 A display is a line, or `{ show, format, classes }`. `format` and `classes` are keyed by the keys in `show`; `classes` also has `all`. A class is a text, or a function of the value.
-The type of a key comes from its `format` function, else `string | number`.
+The type of a key comes from its `format` function, else `string | number`. A key may be null or undefined, but it can't be left out.
 
 ## Use
 
@@ -55,6 +55,6 @@ Without `cn`, classes are joined with a space.
 - It ships no formatters, looks or values. You write `format` and `classes`.
 - Plugins need no code: a plugin is a package of plain functions that you use in `format`.
 - No `as` prop, no JSON file, no CLI.
-- A class function needs its parameter typed by hand: `(v: { amount: number }) => ...`. TypeScript cannot infer it inside one call.
+- The value in a class function is not typed: `(v) => ...` accepts any key. Write `(v: { amount: number }) => ...` to have it checked.
 
 Wrong displays, missing keys, and a `format` or `classes` entry for a key that `show` does not have are type errors.

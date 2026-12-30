@@ -5,29 +5,21 @@ type Slots<S extends string> = S extends `${string}{${infer T}}${infer Rest}` ? 
 type Show<X> = X extends { show: infer S extends string } ? S : X extends string ? X : never
 type Keys<X> = Slots<Show<X>>
 type Format<X> = X extends { format: infer F } ? F : {}
-type Fields<X> = { [K in Keys<X>]: K extends keyof Format<X> ? (Format<X>[K] extends (raw: infer P) => string ? P : Raw) : Raw }
+type Fields<X> = { [K in Keys<X>]: K extends keyof Format<X> ? (Format<X>[K] extends (raw: infer P) => string ? P : Raw) | null | undefined : Raw | null | undefined }
 type Merge<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? { [K in keyof I]: I[K] } : never
 type Value<Disp> = Merge<{ [N in keyof Disp]: Fields<Disp[N]> }[keyof Disp]>
-type Bare<Disp> = { [N in keyof Disp]: Disp[N] extends string ? Disp[N] : Pick<Disp[N], Extract<keyof Disp[N], "show" | "format">> }
-type Class<Disp> = string | ((value: Value<Disp>) => string)
-type Only<T, K extends string, V> = { [P in keyof T]: P extends K ? V : { error: "this key is not in show" } }
+type Only<T, K> = { [P in keyof T]: P extends K ? T[P] : { error: "this key is not in show" } }
 type Checked<D> = {
   [V in keyof D]: {
     [N in keyof D[V]]: D[V][N] extends string
       ? D[V][N]
-      : {
-          [P in keyof D[V][N]]: P extends "classes"
-            ? Only<D[V][N][P], Keys<D[V][N]> | "all", Class<Bare<D[V]>>> & { [K in Keys<D[V][N]> | "all"]?: Class<Bare<D[V]>> }
-            : P extends "format"
-              ? Only<D[V][N][P], Keys<D[V][N]>, D[V][N][P][keyof D[V][N][P]]>
-              : D[V][N][P]
-        }
+      : { [P in keyof D[V][N]]: P extends "classes" ? Only<D[V][N][P], Keys<D[V][N]> | "all"> : P extends "format" ? Only<D[V][N][P], Keys<D[V][N]>> : D[V][N][P] }
   }
 }
 type Def = {
   show: string
   format?: Record<string, (raw: never) => string>
-  classes?: Record<string, unknown>
+  classes?: Record<string, string | ((value: any) => string)>
 }
 type Options = { empty?: string; cn?: (...classes: (string | undefined)[]) => string }
 type Props<Disp> = { value: Value<Disp> | null | undefined; display: keyof Disp & string } & Omit<ComponentProps<"span">, "children">
