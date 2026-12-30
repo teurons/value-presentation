@@ -119,9 +119,37 @@ describe("types", () => {
       defineValues({ a: { s: { show: "{x}", classes: { y: "c" } } } }),
       // @ts-expect-error a format for a key that is not shown
       defineValues({ a: { s: { show: "{x}", format: { y: (n: string) => n } } } }),
-      // a typed class function is fine too
+      // @ts-expect-error a class function typed without null
       defineValues({ a: { s: { show: "{x}", classes: { all: (v: { x: number }) => (v.x < 0 ? "r" : "g") } } } }),
+      // a class function that allows null is fine, and so is an untyped one
+      defineValues({ a: { s: { show: "{x}", classes: { all: (v: { x: string | number | null | undefined }) => (v.x != null && v.x === 0 ? "r" : "g") } } } }),
+      defineValues({ a: { s: { show: "{x}", classes: { all: (v) => (v.x == null ? "n" : "g") } } } }),
+      // {} is plain text, not a key
+      defineValues({ a: { s: { show: "{} {x}" } } }).a.text({ x: "Ada" }, "s"),
     ]
     expect(bad).toBeTypeOf("function")
+  })
+})
+
+describe("own entries", () => {
+  const v = defineValues({
+    toString: { constructor: { show: "{toString} {__proto__}", format: { __proto__: (n: string) => n } as never } },
+    n: { s: { show: "{toString} {} {a}", classes: { toString: "c" } } },
+  })
+  it("a key named toString or a value named __proto__ is ordinary", () => {
+    const w = defineValues({ n: { s: { show: "{toString}", classes: { all: "x" } } }, ["__proto__"]: { s: "{a}" } } as never) as any
+    expect(w.n.text({ toString: "Ada" }, "s")).toBe("Ada")
+    expect(w.n.parts({ toString: "Ada" }, "s").parts[0].className).toBeUndefined()
+    expect(w.__proto__.text({ a: 1 }, "s")).toBe("1")
+    const R = toReact(w) as any
+    expect(Object.getPrototypeOf(R)).toBeNull()
+    expect(renderToString(<R.__proto__ value={{ a: 1 }} display="s" />)).toContain(">1<")
+  })
+  it("a display or value name from Object.prototype is not found", () => {
+    expect(() => (v.n as any).text({}, "toString")).toThrow('no display "toString"')
+    expect(Object.getPrototypeOf(v)).toBeNull()
+  })
+  it("{} is plain text", () => {
+    expect(v.n.text({ toString: "a", a: "b" }, "s")).toBe("a {} b")
   })
 })

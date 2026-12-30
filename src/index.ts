@@ -1,5 +1,5 @@
 type Raw = string | number
-type Slots<S extends string> = S extends `${string}{${infer T}}${infer Rest}` ? T | Slots<Rest> : never
+type Slots<S extends string> = S extends `${string}{${infer T}}${infer Rest}` ? (T extends "" ? never : T) | Slots<Rest> : never
 type Show<X> = X extends { show: infer S extends string } ? S : X extends string ? X : never
 type Keys<X> = Slots<Show<X>>
 type Format<X> = X extends { format: infer F } ? F : {}
@@ -7,11 +7,13 @@ type Fields<X> = { [K in Keys<X>]: K extends keyof Format<X> ? (Format<X>[K] ext
 type Merge<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? { [K in keyof I]: I[K] } : never
 type Value<Disp> = Merge<{ [N in keyof Disp]: Fields<Disp[N]> }[keyof Disp]>
 type Only<T, K> = { [P in keyof T]: P extends K ? T[P] : { error: "this key is not in show" } }
+// A class function gets the whole value of its name, nulls included: (v: { amount: number }) => ... is an error.
+type Classes<Row, C> = { [P in keyof C]: C[P] extends string ? C[P] : C[P] extends (...args: never[]) => unknown ? (value: Row) => string : C[P] }
 type Checked<D> = {
   [V in keyof D]: {
     [N in keyof D[V]]: D[V][N] extends string
       ? D[V][N]
-      : { [P in keyof D[V][N]]: P extends "classes" ? Only<D[V][N][P], Keys<D[V][N]> | "all"> : P extends "format" ? Only<D[V][N][P], Keys<D[V][N]>> : D[V][N][P] }
+      : { [P in keyof D[V][N]]: P extends "classes" ? Classes<Value<D[V]>, Only<D[V][N][P], Keys<D[V][N]> | "all">> : P extends "format" ? Only<D[V][N][P], Keys<D[V][N]>> : D[V][N][P] }
   }
 }
 type Def = {
@@ -25,6 +27,7 @@ export type Parts = { className: string | undefined; parts: (string | { key: str
 type Slot = { key: string } | string
 type Plan = { slots: Slot[]; format: Record<string, (raw: Raw) => unknown>; classes: Record<string, string | ((value: Row) => string)> }
 
+const own = <T,>(map: Record<string, T> | undefined, key: string): T | undefined => (map && Object.hasOwn(map, key) ? map[key] : undefined)
 const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(" ")
 
 export function defineValues<const D extends Record<string, Record<string, string | Def>>>(defs: D & Checked<D>, options: Options = {}) {
@@ -34,7 +37,7 @@ export function defineValues<const D extends Record<string, Record<string, strin
     const id = `${name}\0${display}`
     let p = plans.get(id)
     if (!p) {
-      const d = (defs as Record<string, Record<string, string | Def>>)[name]?.[display]
+      const d = own((defs as Record<string, Record<string, string | Def>>)[name], display)
       if (d === undefined) throw new Error(`domain-values: no display "${display}" for "${name}"`)
       const def = typeof d === "string" ? { show: d } : d
       const slots = def.show.split(/\{([^}]+)\}/).map((s, i): Slot => (i % 2 ? { key: s } : s)).filter((s) => s !== "")
@@ -44,18 +47,19 @@ export function defineValues<const D extends Record<string, Record<string, strin
     return p
   }
   const klass = (p: Plan, key: string, row: Row | null | undefined) => {
-    const c = p.classes[key]
+    const c = own(p.classes, key)
     return typeof c === "function" ? (row ? c(row) : undefined) : c
   }
   const show = (p: Plan, key: string, row: Row): unknown => {
-    const raw = row[key]
-    return raw == null ? empty : p.format[key] ? p.format[key](raw) : raw
+    const raw = own(row, key)
+    const format = own(p.format, key)
+    return raw == null ? empty : format ? format(raw) : raw
   }
   // An icon has no text, so plain text leaves it out.
   const plain = (node: unknown) => (typeof node === "string" || typeof node === "number" ? String(node) : "")
-  const out = {} as Record<string, unknown>
+  const out = Object.create(null) as Record<string, unknown>
   for (const name of Object.keys(defs)) {
-    out[name] = {
+    Object.defineProperty(out, name, { enumerable: true, value: {
       text: (value: Row | null | undefined, display: string) => {
         const p = plan(name, display)
         return value == null ? empty : p.slots.map((s) => (typeof s === "string" ? s : plain(show(p, s.key, value)))).join("").trim()
@@ -67,7 +71,7 @@ export function defineValues<const D extends Record<string, Record<string, strin
           parts: value == null ? [empty] : p.slots.map((s) => (typeof s === "string" ? s : { key: s.key, content: show(p, s.key, value), className: cn(klass(p, s.key, value)) || undefined })),
         }
       },
-    }
+    } })
   }
   return out as { [V in keyof D]: { text: (value: Value<D[V]> | null | undefined, display: keyof D[V] & string) => string; parts: (value: Value<D[V]> | null | undefined, display: keyof D[V] & string, className?: string) => Parts } }
 }

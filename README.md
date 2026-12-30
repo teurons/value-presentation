@@ -63,6 +63,12 @@ Without `cn`, classes are joined with a space.
 - It ships no formatters, looks or values. You write `format` and `classes`.
 - Plugins need no code: a plugin is a package of plain functions that you use in `format`.
 - No `as` prop, no JSON file, no CLI.
-- The value in a class function is not typed: `(v) => ...` accepts any key. Write `(v: { amount: number }) => ...` to have it checked.
+
+## Good to know
+
+- A class function gets the whole value of its name (every key of every display), with its nulls: a key can be null here. Write `(v) => ...`, or type it `{ amount: number | null | undefined }`; `(v: { amount: number }) => ...` is a type error.
+- A format or class used twice is an ordinary constant: `const arrow = (n: number) => ...`. Keep a whole display outside `defineValues` with `as const`, or its keys widen to `string`.
+- A part that may be absent is a second display; the page chooses: `change == null ? <V.nav display="price" /> : <V.nav display="tile" />`.
+- `{}` in a line is plain text. Only own entries are read, so a key named `toString` is fine.
 
 Wrong displays, missing keys, and a `format` or `classes` entry for a key that `show` does not have are type errors.
